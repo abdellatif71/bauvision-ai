@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #eef5ff;
+  --color-brand-100: #dfeeff;
+  --color-brand-200: #bfdcff;
+  --color-brand-300: #8eb8ff;
+  --color-brand-400: #5b92ff;
+  --color-brand-500: #3d75f9;
+  --color-brand-600: #2d5fe4;
+  --color-brand-700: #1f4fb7;
+  --color-brand-800: #1d3e8d;
+  --color-brand-900: #172554;
+  --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: #f8fafc;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f8fafc;
+    color: #0f172a;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+}
