@@ -139,7 +139,11 @@ export type ReportRecord = {
   updated_at: string
 }
 
-const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
+const baseURL =
+  import.meta.env.VITE_API_BASE_URL ??
+  (['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:8000'
+    : '')
 const AUTH_TOKEN_KEY = 'bauvision_access_token'
 
 export function getAuthToken(): string | null {
