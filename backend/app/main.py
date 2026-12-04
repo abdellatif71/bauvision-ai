@@ -9,7 +9,7 @@ import app.models  # Register all SQLAlchemy models before create_all
 from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.seed import seed_admin
+from app.db.seed import seed_default_users
 from app.db.session import SessionLocal, engine
 
 settings = get_settings()
@@ -112,6 +112,6 @@ def initialize_database() -> None:
     _ensure_user_ownership_columns()
     db = SessionLocal()
     try:
-        seed_admin(db)
+        seed_default_users(db)
     finally:
         db.close()

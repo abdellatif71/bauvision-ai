@@ -11,7 +11,8 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.core import config as app_config
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
+from app.db.seed import seed_default_users
 from app.models.enums import ReportStatus
 from app.models.report import Report
 from app.models.user import User
@@ -295,3 +296,18 @@ def test_projects_are_isolated_between_users(client, db_session):
 
     detail = client.get(f"/api/v1/projects/{project['id']}", headers=other_headers)
     assert detail.status_code == 404
+
+
+def test_default_users_are_seeded_idempotently(db_session):
+    admin, test_user = seed_default_users(db_session)
+    seed_default_users(db_session)
+
+    assert admin.email == 'admin@bauvision.de'
+    assert test_user.email == 'test@bauvision.de'
+    assert test_user.full_name == 'Test Nutzer'
+    assert verify_password('test123', test_user.password_hash)
+
+    matching = db_session.query(User).filter(User.email.in_(
+        ['admin@bauvision.de', 'test@bauvision.de']
+    )).all()
+    assert len(matching) == 2
