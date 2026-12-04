@@ -187,8 +187,8 @@ export function ProjectsPage() {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-950/40 p-4 sm:items-center">
-          <div className="w-full max-w-2xl rounded-[28px] bg-white p-4 shadow-[0_25px_60px_rgba(15,23,42,0.2)] sm:p-6">
+        <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-950/40 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-[28px] bg-white p-4 shadow-[0_25px_60px_rgba(15,23,42,0.2)] sm:max-h-[85vh] sm:rounded-[28px] sm:p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="text-2xl font-semibold text-slate-900">
                 {editingProjectId ? 'Projekt bearbeiten' : 'Neues Projekt'}
@@ -198,7 +198,7 @@ export function ProjectsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
                   Projektname
