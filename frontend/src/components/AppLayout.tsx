@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { setAuthToken } from '../lib/api'
+import { clearSessionData } from '../lib/api'
 
 type NavItem = {
   to: string
@@ -48,7 +48,7 @@ export function AppLayout() {
   const navigate = useNavigate()
 
   function handleLogout() {
-    setAuthToken(null)
+    clearSessionData()
     navigate('/login', { replace: true })
   }
 

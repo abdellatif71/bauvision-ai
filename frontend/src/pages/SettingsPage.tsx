@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCurrentUser, getHealth, setAuthToken, type User } from '../lib/api'
+import { clearSessionData, getCurrentUser, getHealth, type User } from '../lib/api'
 
 export function SettingsPage() {
   const navigate = useNavigate()
@@ -26,7 +26,7 @@ export function SettingsPage() {
   }, [])
 
   function handleLogout() {
-    setAuthToken(null)
+    clearSessionData()
     navigate('/login', { replace: true })
   }
 

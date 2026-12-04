@@ -59,9 +59,57 @@ if STATIC_DIR.is_dir():
     app.mount("/", SPAStaticFiles(directory=str(STATIC_DIR), html=True), name="frontend")
 
 
+def _ensure_user_ownership_columns() -> None:
+    """Add ownership columns for databases created before the tenant migration."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+
+    with engine.begin() as connection:
+        for table_name in ("projects", "inspections", "images", "defects", "reports"):
+            if table_name not in inspector.get_table_names():
+                continue
+            columns = {column["name"] for column in inspector.get_columns(table_name)}
+            if "user_id" not in columns:
+                connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN user_id UUID"))
+
+        connection.execute(text("UPDATE projects SET user_id = created_by WHERE user_id IS NULL"))
+        connection.execute(text("""
+            UPDATE inspections
+            SET user_id = (
+                SELECT projects.created_by FROM projects WHERE projects.id = inspections.project_id
+            )
+            WHERE user_id IS NULL
+        """))
+        connection.execute(text("""
+            UPDATE images
+            SET user_id = (
+                SELECT projects.created_by
+                FROM inspections JOIN projects ON projects.id = inspections.project_id
+                WHERE inspections.id = images.inspection_id
+            )
+            WHERE user_id IS NULL
+        """))
+        connection.execute(text("""
+            UPDATE defects
+            SET user_id = (
+                SELECT projects.created_by FROM projects WHERE projects.id = defects.project_id
+            )
+            WHERE user_id IS NULL
+        """))
+        connection.execute(text("""
+            UPDATE reports
+            SET user_id = (
+                SELECT projects.created_by FROM projects WHERE projects.id = reports.project_id
+            )
+            WHERE user_id IS NULL
+        """))
+
+
 @app.on_event("startup")
 def initialize_database() -> None:
     Base.metadata.create_all(bind=engine)
+    _ensure_user_ownership_columns()
     db = SessionLocal()
     try:
         seed_admin(db)

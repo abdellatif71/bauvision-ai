@@ -2,7 +2,7 @@ import { ArrowRight, Building2, CheckCircle2, ShieldCheck, Sparkles } from 'luci
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login, setAuthToken } from '../lib/api'
+import { clearSessionData, login, setAuthToken } from '../lib/api'
 
 const featureHighlights = [
   'Digitale Baustellen-Übersicht',
@@ -21,6 +21,7 @@ export function LoginPage() {
     event.preventDefault()
     setError(null)
     setLoading(true)
+    clearSessionData()
 
     try {
       const data = await login(email, password)

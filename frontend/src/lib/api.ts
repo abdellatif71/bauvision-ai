@@ -162,6 +162,11 @@ export function isAuthenticated(): boolean {
   return Boolean(getAuthToken())
 }
 
+export function clearSessionData(): void {
+  localStorage.clear()
+  sessionStorage.clear()
+}
+
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers ?? {})
   const token = getAuthToken()
@@ -177,6 +182,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${baseURL}${path}`, {
     ...init,
     headers,
+    cache: 'no-store',
   })
 
   if (response.status === 401) {
