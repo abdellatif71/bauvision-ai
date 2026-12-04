@@ -16,7 +16,7 @@ router = APIRouter()
 
 
 def _get_owned_project(project_id: UUID, current_user: User, db: Session) -> Project:
-    project = db.query(Project).filter(Project.id == project_id, Project.created_by == current_user.id).one_or_none()
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).one_or_none()
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Projekt nicht gefunden')
     return project
@@ -45,7 +45,7 @@ def list_project_reports(
     _get_owned_project(project_id, current_user, db)
     reports = (
         db.query(Report)
-        .filter(Report.project_id == project_id)
+        .filter(Report.project_id == project_id, Report.user_id == current_user.id)
         .order_by(Report.generated_at.desc().nullslast(), Report.created_at.desc())
         .all()
     )
@@ -61,7 +61,7 @@ def create_project_report(
     project = _get_owned_project(project_id, current_user, db)
     defects = (
         db.query(Defect)
-        .filter(Defect.project_id == project.id, Defect.inspector_confirmed.is_(True))
+        .filter(Defect.project_id == project.id, Defect.user_id == current_user.id, Defect.inspector_confirmed.is_(True))
         .order_by(Defect.confirmed_at.desc().nullslast(), Defect.created_at.desc())
         .all()
     )
@@ -70,6 +70,7 @@ def create_project_report(
 
     report = Report(
         project_id=project.id,
+        user_id=current_user.id,
         inspection_id=None,
         title=f'Baustellenbericht {project.name}',
         status=ReportStatus.exported,
@@ -91,7 +92,7 @@ def preview_report(
     report = (
         db.query(Report)
         .join(Project, Report.project_id == Project.id)
-        .filter(Report.id == report_id, Project.created_by == current_user.id)
+        .filter(Report.id == report_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if report is None:
@@ -121,7 +122,7 @@ def download_report(
     report = (
         db.query(Report)
         .join(Project, Report.project_id == Project.id)
-        .filter(Report.id == report_id, Project.created_by == current_user.id)
+        .filter(Report.id == report_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if report is None:

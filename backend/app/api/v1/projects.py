@@ -19,7 +19,7 @@ def list_projects(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[Project]:
-    return db.query(Project).filter(Project.created_by == current_user.id).order_by(Project.created_at.desc()).all()
+    return db.query(Project).filter(Project.user_id == current_user.id).order_by(Project.created_at.desc()).all()
 
 
 @router.post('', response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
@@ -28,7 +28,7 @@ def create_project(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
-    project = Project(**payload.model_dump(), created_by=current_user.id)
+    project = Project(**payload.model_dump(), created_by=current_user.id, user_id=current_user.id)
     db.add(project)
     db.commit()
     db.refresh(project)
@@ -41,7 +41,7 @@ def get_project(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
-    project = db.query(Project).filter(Project.id == project_id, Project.created_by == current_user.id).one_or_none()
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).one_or_none()
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Projekt nicht gefunden')
     return project
@@ -54,7 +54,7 @@ def update_project(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Project:
-    project = db.query(Project).filter(Project.id == project_id, Project.created_by == current_user.id).one_or_none()
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).one_or_none()
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Projekt nicht gefunden')
 
@@ -72,7 +72,7 @@ def delete_project(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    project = db.query(Project).filter(Project.id == project_id, Project.created_by == current_user.id).one_or_none()
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).one_or_none()
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Projekt nicht gefunden')
 

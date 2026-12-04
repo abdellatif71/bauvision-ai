@@ -13,7 +13,7 @@ class Defect(Base):
     __tablename__ = "defects"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     building_id: Mapped[UUID | None] = mapped_column(ForeignKey("buildings.id"), nullable=True)
     room_id: Mapped[UUID | None] = mapped_column(ForeignKey("rooms.id"), nullable=True)
     image_id: Mapped[UUID | None] = mapped_column(ForeignKey("images.id"), nullable=True)
@@ -42,6 +42,7 @@ class Defect(Base):
     inspector_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     confirmed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -53,4 +54,4 @@ class Defect(Base):
     building = relationship("Building", back_populates="defects")
     room = relationship("Room", back_populates="defects")
     image = relationship("Image", back_populates="defects")
-    confirmed_by_user = relationship("User", back_populates="confirmed_defects")
+    confirmed_by_user = relationship("User", back_populates="confirmed_defects", foreign_keys="[Defect.confirmed_by]")

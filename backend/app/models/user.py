@@ -19,8 +19,8 @@ class User(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    projects = relationship("Project", back_populates="creator")
-    inspections = relationship("Inspection", back_populates="inspector")
-    confirmed_defects = relationship("Defect", back_populates="confirmed_by_user")
-    approved_reports = relationship("Report", back_populates="approver")
+    projects = relationship("Project", back_populates="creator", foreign_keys="[Project.created_by]")
+    inspections = relationship("Inspection", back_populates="inspector", foreign_keys="[Inspection.inspector_id]")
+    confirmed_defects = relationship("Defect", back_populates="confirmed_by_user", foreign_keys="[Defect.confirmed_by]")
+    approved_reports = relationship("Report", back_populates="approver", foreign_keys="[Report.approved_by]")
     audit_entries = relationship("AuditLog", back_populates="user")

@@ -20,7 +20,8 @@ class Project(Base):
     site_country: Mapped[str] = mapped_column(String(128), nullable=False)
     inspection_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -28,7 +29,7 @@ class Project(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
-    creator = relationship("User", back_populates="projects")
+    creator = relationship("User", back_populates="projects", foreign_keys="[Project.created_by]")
     buildings = relationship(
         "Building",
         back_populates="project",

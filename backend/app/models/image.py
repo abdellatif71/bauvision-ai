@@ -12,7 +12,8 @@ class Image(Base):
     __tablename__ = "images"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    inspection_id: Mapped[UUID] = mapped_column(ForeignKey("inspections.id"), nullable=False)
+    inspection_id: Mapped[UUID] = mapped_column(ForeignKey("inspections.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     room_id: Mapped[UUID | None] = mapped_column(ForeignKey("rooms.id"), nullable=True)
     room_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

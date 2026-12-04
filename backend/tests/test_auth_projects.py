@@ -253,6 +253,7 @@ def test_project_deletion_removes_associated_files(client, db_session, monkeypat
         Report(
             project_id=UUID(project_id),
             inspection_id=UUID(inspection_id),
+            user_id=user.id,
             title='Löschen-Testbericht',
             status=ReportStatus.exported,
             pdf_path=str(report_path),
@@ -267,3 +268,30 @@ def test_project_deletion_removes_associated_files(client, db_session, monkeypat
     assert client.get('/api/v1/projects', headers=headers).json() == []
     assert not image_path.exists()
     assert not report_path.exists()
+
+
+def test_projects_are_isolated_between_users(client, db_session):
+    admin = create_user(db_session, 'admin@bauvision.de', 'secret123', 'Admin Inspector')
+    create_user(db_session, 'test@bauvision.de', 'secret456', 'Other Inspector')
+
+    admin_login = client.post('/api/v1/auth/login', json={'email': 'admin@bauvision.de', 'password': 'secret123'})
+    admin_headers = {'Authorization': f"Bearer {admin_login.json()['access_token']}"}
+
+    created = client.post('/api/v1/projects', json={
+        'name': 'Privates Admin-Projekt', 'client_name': 'Admin AG', 'client_contact': 'Anna Admin',
+        'site_street': 'Adminstraße 1', 'site_zip': '10115', 'site_city': 'Berlin',
+        'site_country': 'Deutschland', 'inspection_date': '2026-12-04', 'notes': 'Nur für admin sichtbar',
+    }, headers=admin_headers)
+    assert created.status_code == 201
+    project = created.json()
+    assert project['created_by'] == str(admin.id)
+
+    other_login = client.post('/api/v1/auth/login', json={'email': 'test@bauvision.de', 'password': 'secret456'})
+    other_headers = {'Authorization': f"Bearer {other_login.json()['access_token']}"}
+
+    other_projects = client.get('/api/v1/projects', headers=other_headers)
+    assert other_projects.status_code == 200
+    assert other_projects.json() == []
+
+    detail = client.get(f"/api/v1/projects/{project['id']}", headers=other_headers)
+    assert detail.status_code == 404

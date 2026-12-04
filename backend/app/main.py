@@ -20,7 +20,12 @@ app = FastAPI(
     description="BauVision AI – lokale Bauabnahme und Mängeldokumentation mit mock-basierter KI für Entwicklung und Demo.",
 )
 
-cors_origins = ["https://bauvision-ai-production.up.railway.app"]
+cors_origins = list(dict.fromkeys([
+    *settings.cors_origin_list,
+    "https://bauvision-ai-production.up.railway.app",
+]))
+# Ein explizites '*' ist mit Credential-Unterstützung unsicher und wird ignoriert.
+cors_origins = [origin for origin in cors_origins if origin != "*"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,

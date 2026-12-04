@@ -12,8 +12,9 @@ class Report(Base):
     __tablename__ = "reports"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     inspection_id: Mapped[UUID | None] = mapped_column(ForeignKey("inspections.id"), nullable=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[ReportStatus] = mapped_column(
         Enum(ReportStatus, native_enum=False, values_callable=lambda x: [e.value for e in x]),
@@ -32,4 +33,4 @@ class Report(Base):
 
     project = relationship("Project", back_populates="reports")
     inspection = relationship("Inspection", back_populates="reports")
-    approver = relationship("User", back_populates="approved_reports")
+    approver = relationship("User", back_populates="approved_reports", foreign_keys="[Report.approved_by]")

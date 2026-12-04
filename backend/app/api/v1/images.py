@@ -22,7 +22,7 @@ router = APIRouter()
 
 
 def _get_owned_project(project_id: UUID, current_user: User, db: Session) -> Project:
-    project = db.query(Project).filter(Project.id == project_id, Project.created_by == current_user.id).one_or_none()
+    project = db.query(Project).filter(Project.id == project_id, Project.user_id == current_user.id).one_or_none()
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Projekt nicht gefunden')
     return project
@@ -32,7 +32,7 @@ def _get_owned_inspection(inspection_id: UUID, current_user: User, db: Session) 
     inspection = (
         db.query(Inspection)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Inspection.id == inspection_id, Project.created_by == current_user.id)
+        .filter(Inspection.id == inspection_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if inspection is None:
@@ -61,7 +61,7 @@ def _get_owned_image(image_id: UUID, current_user: User, db: Session) -> Image:
         db.query(Image)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Image.id == image_id, Project.created_by == current_user.id)
+        .filter(Image.id == image_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if image is None:
@@ -79,6 +79,7 @@ def create_inspection(
     inspection = Inspection(
         project_id=project.id,
         inspector_id=current_user.id,
+        user_id=current_user.id,
         started_at=datetime.now(timezone.utc),
         status='in_progress',
         notes='Neue Inspektion gestartet',
@@ -100,7 +101,7 @@ def list_project_images(
         db.query(Image)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Project.id == project_id, Project.created_by == current_user.id)
+        .filter(Project.id == project_id, Project.user_id == current_user.id)
         .order_by(Image.created_at.desc())
         .all()
     )
@@ -113,7 +114,7 @@ def get_inspection(
     db: Session = Depends(get_db),
 ) -> Inspection:
     inspection = _get_owned_inspection(inspection_id, current_user, db)
-    inspection.images = db.query(Image).filter(Image.inspection_id == inspection.id).order_by(Image.created_at.desc()).all()
+    inspection.images = db.query(Image).filter(Image.inspection_id == inspection.id, Image.user_id == current_user.id).order_by(Image.created_at.desc()).all()
     return inspection
 
 
@@ -154,7 +155,13 @@ def upload_image(
 
     room = None
     if room_id is not None:
-        room = db.query(Room).filter(Room.id == room_id).one_or_none()
+        room = (
+            db.query(Room)
+            .join(Floor, Room.floor_id == Floor.id)
+            .join(Building, Floor.building_id == Building.id)
+            .filter(Room.id == room_id, Building.project_id == inspection.project_id)
+            .one_or_none()
+        )
     elif room_name:
         _, floor = _ensure_default_structure(inspection.project, db)
         room_name_value = room_name.strip() or 'Raum 1'
@@ -176,6 +183,7 @@ def upload_image(
         mime_type=file.content_type or 'application/octet-stream',
         size_bytes=saved_path.stat().st_size,
         captured_at=datetime.now(timezone.utc),
+        user_id=current_user.id,
     )
     db.add(image)
     db.commit()
@@ -284,6 +292,7 @@ def review_image_defect(
 
     defect = Defect(
         project_id=image.inspection.project_id,
+        user_id=current_user.id,
         building_id=None,
         room_id=image.room_id,
         image_id=image.id,
@@ -316,7 +325,7 @@ def list_project_defects(
     _get_owned_project(project_id, current_user, db)
     return (
         db.query(Defect)
-        .filter(Defect.project_id == project_id)
+        .filter(Defect.project_id == project_id, Defect.user_id == current_user.id)
         .order_by(Defect.created_at.desc())
         .all()
     )
@@ -409,7 +418,7 @@ def confirm_voice_note_defect(
         .join(Image, VoiceNote.image_id == Image.id)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(VoiceNote.id == voice_note_id, Project.created_by == current_user.id)
+        .filter(VoiceNote.id == voice_note_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if voice_note is None or voice_note.image is None:
@@ -441,6 +450,7 @@ def confirm_voice_note_defect(
 
     defect = Defect(
         project_id=voice_note.image.inspection.project_id,
+        user_id=current_user.id,
         building_id=None,
         room_id=voice_note.image.room_id,
         image_id=voice_note.image_id,
@@ -475,7 +485,7 @@ def get_image(
         db.query(Image)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Image.id == image_id, Project.created_by == current_user.id)
+        .filter(Image.id == image_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if image is None:
@@ -493,7 +503,7 @@ def get_image_file(
         db.query(Image)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Image.id == image_id, Project.created_by == current_user.id)
+        .filter(Image.id == image_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if image is None:
@@ -514,7 +524,7 @@ def delete_image(
         db.query(Image)
         .join(Inspection, Image.inspection_id == Inspection.id)
         .join(Project, Inspection.project_id == Project.id)
-        .filter(Image.id == image_id, Project.created_by == current_user.id)
+        .filter(Image.id == image_id, Project.user_id == current_user.id)
         .one_or_none()
     )
     if image is None:
