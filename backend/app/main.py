@@ -5,8 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+import app.models  # Register all SQLAlchemy models before create_all
 from app.api.v1 import api_router
 from app.core.config import get_settings
+from app.db.base import Base
+from app.db.seed import seed_admin
+from app.db.session import SessionLocal, engine
 
 settings = get_settings()
 
@@ -48,3 +52,13 @@ class SPAStaticFiles(StaticFiles):
 
 if STATIC_DIR.is_dir():
     app.mount("/", SPAStaticFiles(directory=str(STATIC_DIR), html=True), name="frontend")
+
+
+@app.on_event("startup")
+def initialize_database() -> None:
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_admin(db)
+    finally:
+        db.close()
